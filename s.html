@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IP Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: radial-gradient(ellipse at top, #1e1b4b, #0f172a);
+            color: #f1f5f9;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            position: relative;
+        }
+
+        .title {
+            font-size: 3.5rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #06b6d4, #3b82f6, #8b5cf6);
+            background-clip: text;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            font-size: 1.2rem;
+            font-weight: 300;
+        }
+
+        .stats-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(51, 65, 85, 0.6);
+            border-radius: 20px;
+            padding: 25px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, #06b6d4, transparent);
+            animation: shimmer 3s infinite;
+        }
+
+        .stat-number {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #06b6d4;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: #cbd5e1;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .refresh-btn {
+            background: linear-gradient(135deg, #06b6d4, #0891b2);
+            border: none;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .refresh-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(6, 182, 212, 0.4);
+        }
+
+        .search-box {
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(51, 65, 85, 0.6);
+            border-radius: 12px;
+            padding: 12px 16px;
+            color: #f1f5f9;
+            width: 250px;
+            font-size: 1rem;
+        }
+
+        .search-box:focus {
+            outline: none;
+            border-color: #06b6d4;
+            box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.1);
+        }
+
+        .ip-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+        }
+
+        .ip-card {
+            background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(51, 65, 85, 0.6);
+            border-radius: 20px;
+            padding: 25px;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .ip-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #06b6d4, #3b82f6, #8b5cf6);
+            transform: scaleX(0);
+            transition: transform 0.4s ease;
+        }
+
+        .ip-card:hover {
+            transform: translateY(-8px);
+            border-color: rgba(6, 182, 212, 0.8);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5), 0 0 30px rgba(6, 182, 212, 0.2);
+        }
+
+        .ip-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .device-name {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #06b6d4;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            background: #10b981;
+            border-radius: 50%;
+            animation: pulse-glow 2s infinite;
+            box-shadow: 0 0 10px #10b981;
+        }
+
+        .ip-address {
+            font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+            font-size: 1.1rem;
+            color: #e2e8f0;
+            background: rgba(30, 41, 59, 0.8);
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(71, 85, 105, 0.5);
+            word-break: break-all;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.9rem;
+        }
+
+        .visit-btn {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+        }
+
+        .copy-btn {
+            background: rgba(71, 85, 105, 0.8);
+            color: #cbd5e1;
+            border: 1px solid rgba(148, 163, 184, 0.3);
+        }
+
+        .action-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .metadata {
+            font-size: 0.85rem;
+            color: #94a3b8;
+            display: flex;
+            justify-content: space-between;
+            padding-top: 15px;
+            border-top: 1px solid rgba(71, 85, 105, 0.3);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 60px 20px;
+            color: #64748b;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid rgba(6, 182, 212, 0.3);
+            border-top: 3px solid #06b6d4;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        .error {
+            text-align: center;
+            padding: 40px 20px;
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 20px;
+            color: #fca5a5;
+            margin: 20px 0;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 60px 20px;
+            color: #64748b;
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 12px;
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .toast.show {
+            transform: translateX(0);
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes pulse-glow {
+
+            0%,
+            100% {
+                opacity: 1;
+                box-shadow: 0 0 10px #10b981;
+            }
+
+            50% {
+                opacity: 0.7;
+                box-shadow: 0 0 20px #10b981;
+            }
+        }
+
+        @keyframes shimmer {
+            0% {
+                left: -100%;
+            }
+
+            100% {
+                left: 100%;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .title {
+                font-size: 2.5rem;
+            }
+
+            .ip-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            .search-box {
+                width: 100%;
+            }
+
+            .actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="title">IP Dashboard</h1>
+            <p class="subtitle">Live device monitoring</p>
+        </div>
+
+        <div class="stats-bar" id="stats">
+            <div class="stat-card">
+                <div class="stat-number" id="totalCount">0</div>
+                <div class="stat-label">Total Devices</div>
+            </div>
+      
+        </div>
+
+        <div class="controls">
+            <button class="refresh-btn" onclick="loadIPs()">
+                <span id="refreshIcon">🔄</span> Refresh
+            </button>
+            <input type="text" class="search-box" placeholder="Search devices..." id="searchBox" oninput="filterIPs()">
+        </div>
+
+        <div id="content">
+            <div class="loading">
+                <div class="spinner"></div>
+                <p>Loading devices...</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        let allIPs = [];
+        let filteredIPs = [];
+
+        async function loadIPs() {
+            const content = document.getElementById('content');
+            const refreshIcon = document.getElementById('refreshIcon');
+
+            refreshIcon.style.animation = 'spin 1s linear infinite';
+
+            try {
+                const res = await fetch('https://ping-server-2.onrender.com/BaseUrls?format=json');
+                if (!res.ok) throw new Error('Failed to fetch');
+
+                const data = await res.json();
+                allIPs = data.urls || [];
+                filteredIPs = [...allIPs];
+
+                updateStats();
+                renderIPs();
+
+            } catch (error) {
+                content.innerHTML = `
+          <div class="error">
+            <h3>⚠️ Connection Failed</h3>
+            <p>Unable to load device list</p>
+          </div>
+        `;
+            } finally {
+                refreshIcon.style.animation = '';
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('totalCount').textContent = allIPs.length;
+           
+        }
+
+        function renderIPs() {
+            const content = document.getElementById('content');
+
+            if (filteredIPs.length === 0) {
+                content.innerHTML = `
+          <div class="empty">
+            <h3>📱 No Devices Found</h3>
+            <p>No devices are currently registered</p>
+          </div>
+        `;
+                return;
+            }
+
+            const grid = document.createElement('div');
+            grid.className = 'ip-grid';
+
+            filteredIPs.forEach((item, i) => {
+                const timeAgo = getTimeAgo(item.updatedAt?.iso || item.createdAt?.iso);
+                const ipMatch = item.url.match(/(\d+\.\d+\.\d+\.\d+)/);
+                const ip = ipMatch ? ipMatch[1] : 'Unknown';
+
+                const card = document.createElement('div');
+                card.className = 'ip-card';
+                card.style.animationDelay = `${i * 0.1}s`;
+
+                card.innerHTML = `
+          <div class="device-name">
+            <div class="status-indicator"></div>
+            ${item.key}
+          </div>
+          <div class="ip-address">${ip}</div>
+          <div class="actions">
+            <button class="action-btn visit-btn" onclick="visitIP('${item.url}')">
+              🌐 Visit
+            </button>
+            <button class="action-btn copy-btn" onclick="copyIP('${ip}')">
+              📋 Copy IP
+            </button>
+          </div>
+          <div class="metadata">
+            <span>Updated ${timeAgo}</span>
+            <span>${item.accessCount || 0} views</span>
+          </div>
+        `;
+
+                grid.appendChild(card);
+            });
+
+            content.innerHTML = '';
+            content.appendChild(grid);
+        }
+
+        function filterIPs() {
+            const search = document.getElementById('searchBox').value.toLowerCase();
+            filteredIPs = allIPs.filter(item =>
+                item.key.toLowerCase().includes(search) ||
+                item.url.toLowerCase().includes(search)
+            );
+            renderIPs();
+        }
+
+        function visitIP(url) {
+            window.open(url, '_blank');
+        }
+
+        function copyIP(ip) {
+            navigator.clipboard.writeText(ip).then(() => {
+                showToast(`IP ${ip} copied!`);
+            }).catch(() => {
+                showToast('Copy failed', true);
+            });
+        }
+
+        function showToast(message, isError = false) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.style.background = isError ?
+                'linear-gradient(135deg, #ef4444, #dc2626)' :
+                'linear-gradient(135deg, #10b981, #059669)';
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function getTimeAgo(isoString) {
+            if (!isoString) return 'Unknown';
+            const diff = Date.now() - new Date(isoString).getTime();
+            const minutes = Math.floor(diff / 60000);
+            const hours = Math.floor(minutes / 60);
+            const days = Math.floor(hours / 24);
+
+            if (days > 0) return `${days}d ago`;
+            if (hours > 0) return `${hours}h ago`;
+            if (minutes > 0) return `${minutes}m ago`;
+            return 'Just now';
+        }
+ 
+
+        // Initial load
+        loadIPs();
+    </script>
+</body>
+
+</html>
